@@ -12,7 +12,7 @@ const MENU = (() => {
       const b = $(mode), on = o.seek === mode; b.disabled = o.status !== 'on' || o.waiting() || (mode === 'ranked' && !o.ready); b.classList.toggle('seek', on);
       b.lastChild.nodeValue = on ? 'Cancel search' : o.waiting() ? 'Starting…' : 'Find a match';
     }
-    $('net').textContent = o.status === 'connecting' ? 'Connecting…' : o.status === 'off' ? 'Online play needs the game’s Claude link, opened while signed in.' : o.seek ? (o.players.length < 2 ? 'Searching. Nobody else is here yet, so keep this open or invite a friend.' : `Searching for a ${o.seek} match…`) : o.saved ? '' : 'Your rating is saved in this browser only.';
+    $('net').textContent = o.status === 'connecting' ? 'Connecting…' : o.status === 'off' ? 'Online play could not connect. Reload the page to try again.' : o.seek ? (o.players.length < 2 ? 'Searching. Nobody else is here yet, so keep this open or invite a friend.' : `Searching for a ${o.seek} match…`) : '';
     $('count').textContent = o.players.length || '';
     $('people').replaceChildren(...(o.players.length ? o.players.slice(0, 12).map(p => person(p, p.busy ? 'Playing' : p.mode ? 'Looking' : ''))
       : [el('li', 'none', o.status === 'off' ? 'Not connected' : 'Connecting…')]));

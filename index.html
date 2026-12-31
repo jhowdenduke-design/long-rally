@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Long Rally table tennis</title>
-<meta name="description" content="Long Rally: 3D table tennis in your browser, played on the keyboard.">
+<meta name="description" content="Long Rally: 3D table tennis in your browser, played on the keyboard against the computer or other people.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
 <style>
@@ -67,7 +67,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 @media(max-width:1060px){#menu{grid-template:auto auto auto/repeat(2,minmax(0,1fr));place-content:start center;gap:14px}#card{grid-column:1/-1;grid-row:1}#dock{position:sticky;bottom:0}.play{height:270px}}
 @media(max-width:600px){#menu{padding:12px;grid-template-columns:minmax(0,1fr)}#menu>*{grid-column:1}#cards{grid-template-columns:minmax(0,1fr)}.play{height:230px}.panel{padding:16px}#best3{flex-direction:column;align-items:stretch}#v-set li:has(#pick){flex-wrap:wrap}#pick{width:100%}#pick button{flex:1;padding:0}#dock button{width:54px}}
 @media(max-width:700px){#info{top:112px}#msg{top:160px;font-size:28px}#keys{font-size:14px;gap:3px 12px}}
-#cards{grid-template-columns:minmax(0,1fr)!important}.play{height:clamp(280px,50vh,440px)!important}.play img{object-position:50% 38%}#levels{grid-template-columns:repeat(3,minmax(0,1fr))}#side{align-content:end;grid-template-rows:auto}#stats{grid-template-columns:1fr}
+#direct{font-size:14px;color:var(--soft)}
 </style></head><body class="opening">
 <div id="score"><div id="s0">You<b>0</b></div><div id="s1">Rival<b>0</b></div></div>
 <div id="info"></div>
@@ -76,19 +76,20 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 <div id="open"><h2>Long Rally</h2><button id="go">Press any key</button></div>
 <div id="menu" hidden>
 <section id="me" class="panel" aria-label="Your profile">
-<div id="badge"><span id="tier" hidden>Club</span><img src="models/me.jpg" alt=""><input id="name" aria-label="Your name" maxlength="16" autocomplete="off" spellcheck="false"><b id="rating" hidden>1000</b></div>
-<div><div id="rank" hidden><span>Next rank</span><span id="next"></span></div><div id="track" hidden><div id="bar"></div></div></div>
-<dl id="stats"><div hidden><dt>Ranked wins</dt><dd id="won">0</dd></div><div hidden><dt>Ranked losses</dt><dd id="lost">0</dd></div><div hidden><dt>Win rate</dt><dd id="rate">–</dd></div><div><dt>Best rally</dt><dd id="best">0</dd></div></dl>
+<div id="badge"><span id="tier">Club</span><img src="models/me.jpg" alt=""><input id="name" aria-label="Your name" maxlength="16" autocomplete="off" spellcheck="false"><b id="rating">1000</b></div>
+<div><div id="rank"><span>Next rank</span><span id="next"></span></div><div id="track"><div id="bar"></div></div></div>
+<dl id="stats"><div><dt>Ranked wins</dt><dd id="won">0</dd></div><div><dt>Ranked losses</dt><dd id="lost">0</dd></div><div><dt>Win rate</dt><dd id="rate">–</dd></div><div><dt>Best rally</dt><dd id="best">0</dd></div></dl>
 </section>
 <main id="card" class="panel">
 <header><div><h1 id="title">Long Rally</h1><p id="lead">First to 11, win by 2.</p></div><div><button id="carry" class="hot" hidden>Carry on</button><button id="ask">How to play</button></div></header>
 <div id="v-home">
 <div id="cards">
 <div class="play"><img src="models/solo.jpg" alt=""><div><h2>Single player</h2><p>Against the computer</p></div><div id="levels"><button id="l1"><kbd>1</kbd>Relaxed</button><button id="l2"><kbd>2</kbd>Club</button><button id="l3"><kbd>3</kbd>Pro</button></div></div>
-<button id="casual" hidden><kbd>4</kbd>Find a match</button>
-<button id="ranked" hidden><kbd>5</kbd>Find a match</button>
+<div class="play"><img src="models/casual.jpg" alt=""><div><h2>Casual</h2><p>Online, nothing at stake</p></div><button id="casual"><kbd>4</kbd>Find a match</button></div>
+<div class="play"><img src="models/ranked.jpg" alt=""><div><h2>Ranked</h2><p>Online, your rating counts</p></div><button id="ranked"><kbd>5</kbd>Find a match</button></div>
 </div>
-<p id="net" hidden role="status"></p>
+<p id="net" role="status"></p>
+<p id="direct">Looking for a match connects you straight to other players, so they could see your internet (IP) address. Your rating is saved in this browser.</p>
 <div id="best3" hidden><div><h2>Top players</h2><button id="all">View all</button></div><ol id="top"></ol></div>
 </div>
 <div id="v-ranks" hidden><ol id="board"></ol></div>
@@ -106,12 +107,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 <li><kbd>↓</kbd> Backspin. Hold left or right as well to angle it.</li>
 <li><kbd>Space</kbd> Toss to serve, then press an arrow. In a rally, hold it for power.</li>
 <li><b>Focus mode</b> Keep a rally going and the view moves to your eyes as the lights go down.</li>
+<li><b>Ranked</b> Beat a higher rated player to gain more. Leaving a match counts as a loss.</li>
 </ul>
 <p id="credit">Player models: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, MIT License, © 2020 Microsoft</p>
 </div>
 </main>
 <div id="side">
-<section id="here" class="panel" hidden><h2>Players here <span id="count"></span></h2><ul id="people"></ul><button id="invite" hidden>Invite a friend</button></section>
+<section id="here" class="panel"><h2>Players here <span id="count"></span></h2><ul id="people"></ul><button id="invite">Invite a friend</button></section>
 <section id="room" class="panel"><div><h2 id="place">Loft</h2><p id="which"></p><button id="swap" class="hot"><kbd>R</kbd>Change</button></div><img id="vista" src="models/loft.jpg" alt=""></section>
 </div>
 <nav id="dock" class="panel" aria-label="Menu"><button id="d-home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button id="d-ranks" hidden aria-label="Leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-7h5v7M9 20V5h6v15M15 20v-10h5v10M3 20h18"/></svg></button><button id="d-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.01"/><circle cx="12" cy="12" r="10"/></svg></button><button id="d-set" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
@@ -123,6 +125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 <script src="sounds.js"></script>
 <script src="music.js"></script>
 <script src="net.js"></script>
+<script src="webroom.js"></script>
 <script src="online.js"></script>
 <script src="menu.js"></script>
 <script src="game.js"></script>
