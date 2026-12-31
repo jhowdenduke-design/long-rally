@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Long Rally table tennis</title>
+<meta name="description" content="Long Rally: 3D table tennis in your browser, played on the keyboard.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--cream:#f3efe8;--ink:#1b1d20;--mint:#7fe0c3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#1b1d20;color:var(--cream);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+#keys,#info,#score{transition:opacity .8s}
+.focus #keys,.focus #info{opacity:0}.focus #score{opacity:.45}
+#open{position:fixed;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1s,visibility 0s 1s;background:linear-gradient(#0b0c0d 9vh,#0000 9vh,#0000 60vh,#000a 91vh,#0b0c0d 91vh);text-align:center;cursor:pointer}
+.opening #open{opacity:1;visibility:visible;pointer-events:auto;transition:none}.opening #score,.opening #info,.opening #keys,.opening #msg{visibility:hidden}
+#open::after{content:"";position:absolute;inset:0;background:#0b0c0d;transition:opacity 1.6s;pointer-events:none}.lit #open::after{opacity:0}
+#open h2{position:absolute;left:0;right:0;bottom:19vh;margin:0;font-size:clamp(64px,15vw,190px);line-height:.9;text-shadow:0 4px 30px #000a;opacity:0;transform:translateY(18px);transition:opacity .45s,transform .9s cubic-bezier(.2,.8,.2,1)}
+.title #open h2{opacity:1;transform:none}
+#go{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);z-index:1;background:none;color:var(--cream);font-size:18px;text-shadow:0 1px 6px #000}#go:focus-visible{outline-color:var(--cream)}
+#menu:not([hidden]){animation:rise .5s .35s both}@keyframes rise{from{opacity:0}}.arrive #menu:not([hidden]){animation:rise 1.2s .3s both}.arrive .panel{animation:lift .9s .8s cubic-bezier(.2,.8,.2,1) both}.arrive #me{animation-delay:1s}.arrive #here{animation-delay:1.1s}.arrive #room{animation-delay:1.2s}.arrive #dock{animation-delay:1.3s}@keyframes lift{from{opacity:0;transform:translateY(22px)}}
+@media(prefers-reduced-motion:reduce){#open,#open h2,#open::after{transition:none!important}#menu:not([hidden]),.panel{animation:none!important}}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,b,kbd,#msg{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
+#score{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:stretch;text-align:center}
+#score div{background:#f6f9f8f5;color:#16302c;border-radius:14px;overflow:hidden;padding:4px 16px 8px;min-width:92px;border-bottom:5px solid transparent}
+#score div.on{border-color:#1f6b62}
+#score b{display:block;font-size:46px;line-height:1;font-variant-numeric:tabular-nums}
+#info{position:fixed;top:16px;left:16px;text-shadow:0 1px 3px #000}
+#msg{position:fixed;top:128px;left:16px;right:16px;text-align:center;font-size:34px;font-weight:700;line-height:1.1;text-shadow:0 2px 8px #000}
+#keys{position:fixed;bottom:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:center;padding:10px 16px;background:#1b1d20cc;font-size:15px}
+kbd{display:inline-block;background:var(--cream);color:var(--ink);border-radius:5px;padding:0 7px;font-size:16px;font-weight:700;margin-right:3px}
+[hidden]{display:none!important}body:has(#menu:not([hidden])) :is(#score,#info,#keys,#msg){visibility:hidden}
+#menu{--panel:#f6f9f8f5;--tile:#e3ebe8;--line:#8fc0b6;--main:#1f6b62;--hot:#ffab8c;--ink2:#16302c;--soft:#4d6661;position:fixed;inset:0;padding:20px 24px 14px;background:#0e1f1c40;overflow:auto;display:grid;grid-template:minmax(0,auto) auto/minmax(220px,270px) minmax(0,760px) minmax(220px,270px);gap:14px 28px;place-content:center;color:var(--ink2)}
+.panel{background:var(--panel);border-radius:20px;padding:22px;box-shadow:0 12px 40px #0a1f1b40}
+#menu h1{font-size:34px;line-height:1.1;margin:0;font-weight:700}#menu h2{font-size:25px;line-height:1.1;margin:0;font-weight:700}#menu p{margin:0}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--tile);color:var(--ink2);cursor:pointer}
+#menu button:hover:not(:disabled){filter:brightness(.95)}#menu button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offset:2px}
+#menu button.hot{background:var(--hot);color:var(--ink2);font-weight:700}
+#me{display:flex;flex-direction:column;gap:18px}
+#badge{position:relative;border:2px solid var(--tile);border-radius:16px;padding:30px 12px 14px;text-align:center;display:grid;justify-items:center;gap:4px}
+#tier{position:absolute;top:-15px;background:var(--main);color:#fff;border-radius:14px;padding:1px 18px;font:700 18px/26px "Barlow Condensed",sans-serif}
+#badge img{width:116px;height:116px;border-radius:50%;object-fit:cover;border:4px solid var(--line)}
+#name{width:100%;height:44px;background:none;border:0;border-radius:10px;color:inherit;font:600 20px Barlow,sans-serif;text-align:center}#name:hover{background:var(--tile)}
+#rating{font-size:38px;line-height:1}
+#rank{display:flex;justify-content:space-between;gap:8px;font-size:15px}#track{height:10px;border-radius:7px;background:var(--tile);overflow:hidden;margin-top:7px}#bar{height:100%;border-radius:7px;background:var(--hot)}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0}#stats div{background:var(--tile);border-radius:14px;padding:9px 6px;text-align:center}#stats dt{font-size:14px;color:var(--soft)}#stats dd{margin:0;font:700 28px/1.1 "Barlow Condensed",sans-serif}
+#card{display:flex;flex-direction:column;gap:16px}#card header{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}#lead{color:var(--soft);margin-top:4px!important}#card header div:last-child{display:flex;gap:8px;flex:none}
+#v-home{display:grid;gap:16px}#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.play{position:relative;height:clamp(250px,43vh,360px);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:16px 12px 12px;text-align:center;background:#24443f;color:#fff;isolation:isolate}
+.play img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}.play::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#10302bd9,#10302b00 45%)}
+.play p{font-size:15px;color:#f1f7f5;margin-top:3px!important}.play>button{width:100%;background:var(--main);color:#fff}.play .seek{background:var(--hot)!important;color:var(--ink2)}
+#levels{display:grid;gap:6px}#levels button{min-height:40px;background:#f6f9f8f0;text-align:left}#menu kbd{background:var(--ink2);color:#fff;font-size:14px}.play button kbd,#room kbd{margin-right:8px}#menu .play>button kbd{background:#ffffff2e}#menu .play>.seek kbd{background:var(--ink2)}
+#net{min-height:1.45em;font-size:15px;color:#8a3d1f}
+#best3{display:flex;gap:16px;align-items:center}#best3>div{flex:none;display:grid;gap:6px;justify-items:start}#best3 button{min-height:36px}#top{flex:1}
+#menu ul,#menu ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+#people li,#top li,#board li{display:flex;align-items:center;gap:9px;background:var(--tile);border-radius:12px;padding:7px 12px}#top li{padding:4px 12px}
+#menu li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#menu li em{font-style:normal;font-size:14px;color:var(--soft)}#menu li i{font:700 18px "Barlow Condensed",sans-serif;width:1em;color:var(--main)}#menu li.you{box-shadow:inset 0 0 0 2px var(--line)}#menu li.none{background:#e3ebe880;color:var(--soft)}
+#side{display:grid;gap:18px;grid-template-rows:minmax(0,1fr) auto}#here{display:flex;flex-direction:column;gap:14px;padding-bottom:16px}#here h2{display:flex;justify-content:space-between}#people{align-content:start;flex:1}#here button{width:100%}
+#room{display:grid;grid-template-columns:minmax(0,1fr) 46%;padding:0;overflow:hidden}#room div{padding:18px 0 18px 20px;display:grid;gap:2px;justify-items:start}#room p{font-size:14px;color:var(--soft)}#room button{margin-top:8px;border-radius:22px}#room img{width:100%;height:100%;object-fit:cover}
+#dock{grid-column:1/-1;justify-self:center;display:flex;gap:8px;padding:8px}#dock button{background:none}#dock button{display:grid;place-items:center;width:62px;min-height:46px;padding:0}#dock button[aria-pressed=true]{background:var(--main);color:#fff}#dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#v-set li{display:flex;align-items:center;gap:14px;min-height:64px;background:var(--tile);border-radius:14px;padding:10px 16px;font-size:17px}#menu #v-set li>label,#menu #v-set li>span{flex:1;white-space:normal}#v-set small{display:block;font-size:14px;color:var(--soft)}#v-set output{width:3em;text-align:right;font-variant-numeric:tabular-nums}
+#v-set input[type=range]{width:min(46%,300px);height:44px;accent-color:var(--main);cursor:pointer}
+#v-set input[type=checkbox]{appearance:none;flex:none;width:52px;height:30px;border-radius:15px;margin:0;background:#9db3ae;cursor:pointer;transition:background .2s}#v-set input[type=checkbox]::before{content:"";display:block;width:24px;height:24px;margin:3px;border-radius:50%;background:#fff;transition:transform .2s}#v-set input:checked{background:var(--main)}#v-set input:checked::before{transform:translateX(22px)}
+#pick{display:flex;gap:4px;padding:4px;border-radius:14px;background:#cfdcd8}#pick button{background:none;border-radius:10px;min-height:38px;padding:0 13px}#pick button[aria-pressed=true]{background:var(--main);color:#fff}
+#v-help{display:grid;gap:14px}#v-help li{background:none}#credit{font-size:14px;color:var(--soft)}#credit a{color:inherit}
+@media(max-width:1060px){#menu{grid-template:auto auto auto/repeat(2,minmax(0,1fr));place-content:start center;gap:14px}#card{grid-column:1/-1;grid-row:1}#dock{position:sticky;bottom:0}.play{height:270px}}
+@media(max-width:600px){#menu{padding:12px;grid-template-columns:minmax(0,1fr)}#menu>*{grid-column:1}#cards{grid-template-columns:minmax(0,1fr)}.play{height:230px}.panel{padding:16px}#best3{flex-direction:column;align-items:stretch}#v-set li:has(#pick){flex-wrap:wrap}#pick{width:100%}#pick button{flex:1;padding:0}#dock button{width:54px}}
+@media(max-width:700px){#info{top:112px}#msg{top:160px;font-size:28px}#keys{font-size:14px;gap:3px 12px}}
+#cards{grid-template-columns:minmax(0,1fr)!important}.play{height:clamp(280px,50vh,440px)!important}.play img{object-position:50% 38%}#levels{grid-template-columns:repeat(3,minmax(0,1fr))}#side{align-content:end;grid-template-rows:auto}#stats{grid-template-columns:1fr}
+</style></head><body class="opening">
+<div id="score"><div id="s0">You<b>0</b></div><div id="s1">Rival<b>0</b></div></div>
+<div id="info"></div>
+<div id="msg" role="status"></div>
+<div id="keys"><span><kbd>A</kbd><kbd>D</kbd>move</span><span><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd>topspin</span><span><kbd>↓</kbd>backspin</span><span><kbd>Space</kbd>toss, or hold for power</span><span><kbd>P</kbd>pause</span><span><kbd>M</kbd>sound</span></div>
+<div id="open"><h2>Long Rally</h2><button id="go">Press any key</button></div>
+<div id="menu" hidden>
+<section id="me" class="panel" aria-label="Your profile">
+<div id="badge"><span id="tier" hidden>Club</span><img src="models/me.jpg" alt=""><input id="name" aria-label="Your name" maxlength="16" autocomplete="off" spellcheck="false"><b id="rating" hidden>1000</b></div>
+<div><div id="rank" hidden><span>Next rank</span><span id="next"></span></div><div id="track" hidden><div id="bar"></div></div></div>
+<dl id="stats"><div hidden><dt>Ranked wins</dt><dd id="won">0</dd></div><div hidden><dt>Ranked losses</dt><dd id="lost">0</dd></div><div hidden><dt>Win rate</dt><dd id="rate">–</dd></div><div><dt>Best rally</dt><dd id="best">0</dd></div></dl>
+</section>
+<main id="card" class="panel">
+<header><div><h1 id="title">Long Rally</h1><p id="lead">First to 11, win by 2.</p></div><div><button id="carry" class="hot" hidden>Carry on</button><button id="ask">How to play</button></div></header>
+<div id="v-home">
+<div id="cards">
+<div class="play"><img src="models/solo.jpg" alt=""><div><h2>Single player</h2><p>Against the computer</p></div><div id="levels"><button id="l1"><kbd>1</kbd>Relaxed</button><button id="l2"><kbd>2</kbd>Club</button><button id="l3"><kbd>3</kbd>Pro</button></div></div>
+<button id="casual" hidden><kbd>4</kbd>Find a match</button>
+<button id="ranked" hidden><kbd>5</kbd>Find a match</button>
+</div>
+<p id="net" hidden role="status"></p>
+<div id="best3" hidden><div><h2>Top players</h2><button id="all">View all</button></div><ol id="top"></ol></div>
+</div>
+<div id="v-ranks" hidden><ol id="board"></ol></div>
+<div id="v-set" hidden><ul>
+<li><label for="set-music">Music</label><input id="set-music" type="range" min="0" max="100" step="5"><output id="out-music" for="set-music"></output></li>
+<li><label for="set-fx">Sound effects</label><input id="set-fx" type="range" min="0" max="100" step="5"><output id="out-fx" for="set-fx"></output></li>
+<li><span id="gfx">Graphics<small>Auto lowers the detail only if the game slows down</small></span><div id="pick" role="group" aria-labelledby="gfx"><button id="gfx-auto">Auto</button><button id="gfx-high">High</button><button id="gfx-medium">Medium</button><button id="gfx-low">Low</button></div></li>
+<li><label for="set-focus">Focus mode<small>Long rallies dim the room and move the view to your eyes</small></label><input id="set-focus" type="checkbox" role="switch"></li>
+<li><label for="set-intro">Intro film<small>Play it when the game opens</small></label><input id="set-intro" type="checkbox" role="switch"></li>
+</ul></div>
+<div id="v-help" hidden>
+<ul>
+<li><kbd>A</kbd> <kbd>D</kbd> Move left or right. Hold toward a wide ball and you leap for it, or dive if it is wider still. Moving as you hit adds sidespin.</li>
+<li><kbd>↑</kbd> <kbd>←</kbd> <kbd>→</kbd> Topspin to the middle, left or right. Swing as the ball reaches the ring.</li>
+<li><kbd>↓</kbd> Backspin. Hold left or right as well to angle it.</li>
+<li><kbd>Space</kbd> Toss to serve, then press an arrow. In a rally, hold it for power.</li>
+<li><b>Focus mode</b> Keep a rally going and the view moves to your eyes as the lights go down.</li>
+</ul>
+<p id="credit">Player models: <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a>, MIT License, © 2020 Microsoft</p>
+</div>
+</main>
+<div id="side">
+<section id="here" class="panel" hidden><h2>Players here <span id="count"></span></h2><ul id="people"></ul><button id="invite" hidden>Invite a friend</button></section>
+<section id="room" class="panel"><div><h2 id="place">Loft</h2><p id="which"></p><button id="swap" class="hot"><kbd>R</kbd>Change</button></div><img id="vista" src="models/loft.jpg" alt=""></section>
+</div>
+<nav id="dock" class="panel" aria-label="Menu"><button id="d-home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button id="d-ranks" hidden aria-label="Leaderboard" title="Leaderboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-7h5v7M9 20V5h6v15M15 20v-10h5v10M3 20h18"/></svg></button><button id="d-help" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.01"/><circle cx="12" cy="12" r="10"/></svg></button><button id="d-set" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></nav>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="core.js"></script>
+<script src="gfx.js"></script>
+<script src="sounds.js"></script>
+<script src="music.js"></script>
+<script src="net.js"></script>
+<script src="online.js"></script>
+<script src="menu.js"></script>
+<script src="game.js"></script>
+</body></html>
