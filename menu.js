@@ -4,7 +4,7 @@ const MENU = (() => {
   const person = (p, side, i) => el('li', p.me ? 'you' : '', ...(i === undefined ? [] : [el('i', '', String(i + 1))]), el('span', '', p.name + (p.me ? ' (you)' : '')), el('em', '', side), el('strong', '', String(p.rating)));
   let was = '';
   function draw() {
-    const o = ONLINE, me = o.me, t = LINK.tier(me.rating), key = JSON.stringify([o.status, o.seek, o.ready, o.saved, o.top, o.players, me, o.waiting()]); if (key === was) return; was = key; // players' presence changes often, the menu rarely
+    const o = ONLINE, me = o.me, t = LINK.tier(me.rating), key = JSON.stringify([o.status, o.seek, o.ready, o.saved, o.top, o.players, me, o.waiting(), o.hint]); if (key === was) return; was = key; // players' presence changes often, the menu rarely
     $('tier').textContent = t.name; $('rating').textContent = me.rating; if (document.activeElement !== $('name')) $('name').value = me.name;
     $('next').textContent = t.next ? `${t.next[0] - me.rating} to ${t.next[1]}` : 'Top rank'; $('bar').style.width = t.part * 100 + '%';
     $('won').textContent = me.won; $('lost').textContent = me.lost; $('best').textContent = me.best; $('rate').textContent = me.won + me.lost ? Math.round(100 * me.won / (me.won + me.lost)) + '%' : '–';
@@ -12,7 +12,7 @@ const MENU = (() => {
       const b = $(mode), on = o.seek === mode; b.disabled = o.status !== 'on' || o.waiting() || (mode === 'ranked' && !o.ready); b.classList.toggle('seek', on);
       b.lastChild.nodeValue = on ? 'Cancel search' : o.waiting() ? 'Starting…' : 'Find a match';
     }
-    $('net').textContent = o.status === 'connecting' ? 'Connecting…' : o.status === 'off' ? 'Online play could not connect. Reload the page to try again.' : o.seek ? (o.players.length < 2 ? 'Searching. Nobody else is here yet, so keep this open or invite a friend.' : `Searching for a ${o.seek} match…`) : '';
+    $('net').textContent = o.status === 'connecting' ? 'Connecting…' : o.status === 'off' ? 'Online play could not connect. Reload the page to try again.' : o.seek ? (o.players.length < 2 ? o.hint || 'Searching. Nobody else is here yet, so keep this open or invite a friend.' : `Searching for a ${o.seek} match…`) : '';
     $('count').textContent = o.players.length || '';
     $('people').replaceChildren(...(o.players.length ? o.players.slice(0, 12).map(p => person(p, p.busy ? 'Playing' : p.mode ? 'Looking' : ''))
       : [el('li', 'none', o.status === 'off' ? 'Not connected' : 'Connecting…')]));

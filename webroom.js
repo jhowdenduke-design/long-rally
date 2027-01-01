@@ -4,7 +4,8 @@
 // shortcut: no TURN relay, so some strict networks cannot connect; add turnConfig with a hosted service if players report it.
 (() => {
   const LOBBY = '', rooms = {}, seen = new Map(); // seen: everyone connected, by their verified id
-  let self = 'me', net = null, action = null, lost = () => {};
+  let self = 'me', net = null, action = null, lost = () => {}, fade = 0;
+  const hint = (text, ms) => { clearTimeout(fade); ONLINE.hint = text; ONLINE.change(); if (ms) fade = setTimeout(hint, ms, ''); }; // why nobody shows up, in the menu
   const entry = (peer, by, presence) => ({ peer, by, sameTab: peer === self, kind: 'viewer', presence });
   const other = name => name.slice(2).split('-').find(id => id !== self); // a table is named after its two players
   function make(name) {
@@ -31,13 +32,14 @@
       net = joinRoom({ appId: 'jhowdenduke-design.github.io/long-rally' + (local ? '/test' : ''), identity: local ? 'none' : 'local', maxReceiveBytes: 65536 }, 'lobby-1'); // new number whenever the rules or messages change
       const me = await net.getSelf(); self = me.peerId; action = net.makeAction('state'); rooms[LOBBY].up();
       action.onMessage((m, { peerId, userId }) => {
-        if (userId === me.userId || !m || typeof m.r !== 'string' || !m.p || typeof m.p !== 'object' || JSON.stringify(m.p).length > 4096) return; // your own other tabs are not opponents
+        if (userId === me.userId) return hint('The game is also open in another tab of this browser. Two tabs in one browser cannot play each other.'); // your own other tabs are not opponents
+        if (!m || typeof m.r !== 'string' || !m.p || typeof m.p !== 'object' || JSON.stringify(m.p).length > 4096) return;
         if (m.r !== LOBBY && other(m.r) !== peerId) return; // only the two players at a table may speak there
         seen.set(peerId, userId); if (Object.hasOwn(rooms, m.r)) rooms[m.r].heard(peerId, m.p);
       });
-      net.onPeerLeave(({ peerId }) => { seen.delete(peerId); for (const k in rooms) rooms[k].left(peerId); });
+      net.onPeerLeave(({ peerId }) => { hint(''); seen.delete(peerId); for (const k in rooms) rooms[k].left(peerId); });
       net.onPeerJoin(({ peerId }) => rooms[LOBBY].post(peerId), { replay: true });
-      net.onError(e => console.warn('Online play:', e.code || e.message));
+      net.onError(e => { console.warn('Online play:', e.code || e.message); if (e.code === 'peer-connect-failed') hint('Found a player, but a network, VPN or privacy setting blocked the connection. Still trying.', 60000); if (e.code === 'relay-failed') hint('Could not reach the matchmaking servers. Check your connection, then reload.'); });
       rooms[LOBBY].post();
     } catch (e) { console.warn('Online play:', e); lost(); }
   }
