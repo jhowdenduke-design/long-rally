@@ -29,7 +29,7 @@
     if (net) return; net = true;
     try {
       const { joinRoom } = await import('https://cdn.jsdelivr.net/npm/trystero@0.27.1/+esm'), local = /^(localhost|127\.)/.test(location.hostname);
-      net = joinRoom({ appId: 'jhowdenduke-design.github.io/long-rally' + (local ? '/test' : ''), identity: local ? 'none' : 'local', maxReceiveBytes: 65536 }, 'lobby-1'); // new number whenever the rules or messages change
+      net = joinRoom({ appId: 'jhowdenduke-design.github.io/long-rally' + (local ? '/test' : ''), identity: local ? 'none' : 'local', maxReceiveBytes: 65536 }, 'lobby-2'); // new number whenever the rules or messages change
       const me = await net.getSelf(); self = me.peerId; action = net.makeAction('state'); rooms[LOBBY].up();
       action.onMessage((m, { peerId, userId }) => {
         if (userId === me.userId) return hint('The game is also open in another tab of this browser. Two tabs in one browser cannot play each other.'); // your own other tabs are not opponents

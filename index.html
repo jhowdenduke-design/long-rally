@@ -24,6 +24,7 @@ h1,h2,b,kbd,#msg{font-family:"Barlow Condensed","Arial Narrow",sans-serif}
 #score{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:stretch;text-align:center}
 #score div{background:#f6f9f8f5;color:#16302c;border-radius:14px;overflow:hidden;padding:4px 16px 8px;min-width:92px;border-bottom:5px solid transparent}
 #score div.on{border-color:#1f6b62}
+#score small{display:block;font-size:14px}
 #score b{display:block;font-size:46px;line-height:1;font-variant-numeric:tabular-nums}
 #info{position:fixed;top:16px;left:16px;text-shadow:0 1px 3px #000}
 #msg{position:fixed;top:128px;left:16px;right:16px;text-align:center;font-size:34px;font-weight:700;line-height:1.1;text-shadow:0 2px 8px #000}
@@ -66,10 +67,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 #v-help{display:grid;gap:14px}#v-help li{background:none}#credit{font-size:14px;color:var(--soft)}#credit a{color:inherit}
 @media(max-width:1060px){#menu{grid-template:auto auto auto/repeat(2,minmax(0,1fr));place-content:start center;gap:14px}#card{grid-column:1/-1;grid-row:1}#dock{position:sticky;bottom:0}.play{height:270px}}
 @media(max-width:600px){#menu{padding:12px;grid-template-columns:minmax(0,1fr)}#menu>*{grid-column:1}#cards{grid-template-columns:minmax(0,1fr)}.play{height:230px}.panel{padding:16px}#best3{flex-direction:column;align-items:stretch}#v-set li:has(#pick){flex-wrap:wrap}#pick{width:100%}#pick button{flex:1;padding:0}#dock button{width:54px}}
-@media(max-width:700px){#info{top:112px}#msg{top:160px;font-size:28px}#keys{font-size:14px;gap:3px 12px}}
+@media(max-width:1000px){#info{top:126px}#msg{top:160px}}@media(max-width:700px){#msg{font-size:28px}#keys{font-size:14px;gap:3px 12px}}
 #direct{font-size:14px;color:var(--soft)}
 </style></head><body class="opening">
-<div id="score"><div id="s0">You<b>0</b></div><div id="s1">Rival<b>0</b></div></div>
+<div id="score"><div id="s0">You<b>0</b><small></small></div><div id="s1">Rival<b>0</b><small></small></div></div>
 <div id="info"></div>
 <div id="msg" role="status"></div>
 <div id="keys"><span><kbd>A</kbd><kbd>D</kbd>move</span><span><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd>topspin</span><span><kbd>↓</kbd>backspin</span><span><kbd>Space</kbd>toss, or hold for power</span><span><kbd>P</kbd>pause</span><span><kbd>M</kbd>sound</span></div>
@@ -81,7 +82,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 <dl id="stats"><div><dt>Ranked wins</dt><dd id="won">0</dd></div><div><dt>Ranked losses</dt><dd id="lost">0</dd></div><div><dt>Win rate</dt><dd id="rate">–</dd></div><div><dt>Best rally</dt><dd id="best">0</dd></div></dl>
 </section>
 <main id="card" class="panel">
-<header><div><h1 id="title">Long Rally</h1><p id="lead">First to 11, win by 2.</p></div><div><button id="carry" class="hot" hidden>Carry on</button><button id="ask">How to play</button></div></header>
+<header><div><h1 id="title">Long Rally</h1><p id="lead">Best of 3 games. Each is first to 11, win by 2.</p></div><div><button id="carry" class="hot" hidden>Carry on</button><button id="ask">How to play</button></div></header>
 <div id="v-home">
 <div id="cards">
 <div class="play"><img src="models/solo.jpg" alt=""><div><h2>Single player</h2><p>Against the computer</p></div><div id="levels"><button id="l1"><kbd>1</kbd>Relaxed</button><button id="l2"><kbd>2</kbd>Club</button><button id="l3"><kbd>3</kbd>Pro</button></div></div>
@@ -105,7 +106,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 <li><kbd>A</kbd> <kbd>D</kbd> Move left or right. Hold toward a wide ball and you leap for it, or dive if it is wider still. Moving as you hit adds sidespin.</li>
 <li><kbd>↑</kbd> <kbd>←</kbd> <kbd>→</kbd> Topspin to the middle, left or right. Swing as the ball reaches the ring.</li>
 <li><kbd>↓</kbd> Backspin. Hold left or right as well to angle it.</li>
-<li><kbd>Space</kbd> Toss to serve, then press an arrow. In a rally, hold it for power.</li>
+<li><kbd>Space</kbd> Toss to serve, then press an arrow. Miss the toss and you lose the point. In a rally, hold it for power.</li>
 <li><b>Focus mode</b> Keep a rally going and the view moves to your eyes as the lights go down.</li>
 <li><b>Ranked</b> Beat a higher rated player to gain more. Leaving a match counts as a loss.</li>
 </ul>

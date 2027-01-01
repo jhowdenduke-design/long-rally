@@ -11,7 +11,7 @@ const LINK = (() => {
       tossed(who) { r.toss = false; if (!who) tosses++; },
       tell(kind, data = {}) { // something this side decided: number it and keep sending it until there is something newer
         if (deaf) return;
-        ev = { n: ++seq, kind, ...data, score: [...G.score], rally: G.rally, heat: +G.heat.toFixed(3) };
+        ev = { n: ++seq, kind, ...data, score: [...G.score], games: [...G.games], slow: !!G.slow, rally: G.rally, heat: +G.heat.toFixed(3) };
         if (kind === 'hit') { ev.ball = BALL.map(k => +ball[k].toFixed(4)); const t = C.plan ? C.plan.t : 0.5; r.pace = Math.max(0.55, t / (t + r.lag)); } // the ball travels out a little slower, to hide the wait for their answer
       },
       state() {
@@ -41,15 +41,16 @@ const LINK = (() => {
     function obey(e) {
       const score = [fin(e.score[1], 99) | 0, fin(e.score[0], 99) | 0], v = e.kind === 'hit' ? e.ball.map((q, i) => fin(q) * turn(BALL[i])) : null; // read everything first, so a bad message changes nothing
       if (v && v.length !== 9) return;
+      const games = [fin(e.games[1], 2) | 0, fin(e.games[0], 2) | 0], agree = () => { G.score = score; G.games = games; if (e.slow && !G.slow) T.expedite(G); };
       seq = e.n; deaf = true;
       try {
         if (e.kind === 'hit') {
-          if (e.serve && G.phase !== 'serve' && G.phase !== 'toss') T.startServe(G); // they were a moment ahead of us
-          G.score = score; const was = [ball.x, ball.y, ball.z];
+          if (e.serve && G.phase !== 'serve' && G.phase !== 'toss') T.next(G); // they were a moment ahead of us
+          agree(); const was = [ball.x, ball.y, ball.z];
           BALL.forEach((k, i) => { ball[k] = v[i]; }); r.skew = was.map((q, i) => (Math.abs(q - v[i]) < 1 ? q - v[i] : 0));
           r.toss = false; T.struck(G, 1, { back: !!e.back, power: !!e.power }, !!e.serve); G.rally = fin(e.rally, 9999) | 0; G.heat = Math.max(0, fin(e.heat, 1));
-        } else if (e.kind === 'point') { const who = e.who ? 0 : 1; score[who]--; G.score = score; G.rally = fin(e.rally, 9999) | 0; T.award(G, who, String(e.why).slice(0, 40)); }
-        else if (e.kind === 'let') T.callLet(G);
+        } else if (e.kind === 'point') { const who = e.who ? 0 : 1; score[who]--; agree(); G.rally = fin(e.rally, 9999) | 0; T.award(G, who, String(e.why).slice(0, 40)); }
+        else if (e.kind === 'let') { const late = e.slow && !G.slow; agree(); T.callLet(G, late); }
       } finally { deaf = false; }
     }
     return r;

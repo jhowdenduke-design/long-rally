@@ -58,7 +58,7 @@ const ONLINE = (() => {
       for (const t = now(); !other(g); await new Promise(r => setTimeout(r, 50))) if (now() - t > 8000 || game !== g) throw 0;
     } catch { if (g.room) g.room.leave(); if (game === g) { game = null; api.find(mode); } return; } // they never sat down: keep looking
     if (mode === 'ranked') { g.was = { ...me }; me.rating = LINK.elo(me.rating, p.rating, false); me.lost++; save(); } // counted as a loss until it is finished, so closing the page does not dodge one
-    g.link = api.begin({ mode, name: p.name, rating: p.rating, first: ((nonce + p.n) % 2 === 0) === (id < p.id) ? 0 : 1 });
+    g.link = api.begin({ mode, name: p.name, rating: p.rating, side: id < p.id ? 0 : 1, first: ((nonce + p.n) % 2 === 0) === (id < p.id) ? 0 : 1 });
   }
   const other = g => g.room.peers().find(q => q.peer === g.foe.id && q.presence.hi === g.foe.n);
 

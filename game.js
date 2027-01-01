@@ -729,7 +729,7 @@ function paddle(color, side) {
   const slab = (o, d, m, z) => add(new THREE.ExtrudeGeometry(o, { depth: d, bevelEnabled: false, curveSegments: 24 }), m, 0, 0, z, g);
   slab(outline(1, -0.08), 0.006, ply, -0.003);
   const sponge = mat('#e0953a', { roughness: 0.95 }), sheet = (c, q) => played(c, side + 2 + q * 0.5 + 0.5);
-  for (const q of [1, -1]) { slab(outline(0.985, -0.062), 0.0021, sponge, q > 0 ? 0.003 : -0.0051); const o = slab(outline(0.982, -0.0622), 0.0016, sheet(q === side ? color : '#17171a', q), q > 0 ? 0.0051 : -0.0067), p = o.geometry.attributes.position, u = o.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 0.16 + 0.5, p.getY(i) / 0.16 + 0.5); }
+  for (const q of [1, -1]) { slab(outline(0.985, -0.062), 0.0021, sponge, q > 0 ? 0.003 : -0.0051); const o = slab(outline(0.982, -0.0622), 0.0016, sheet(q === side ? color : '#17171a', q), q > 0 ? 0.0051 : -0.0067), p = o.geometry.attributes.position, u = o.geometry.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 0.16 + 0.5, p.getY(i) / 0.16 + 0.5); if (q === side) g.face = o; }
   // Flared handle: two scales either side of the blade, with a dark inlay.
   const grip = new THREE.LatheGeometry([[0, -0.053], [0.0135, -0.053], [0.0158, -0.0515], [0.0166, -0.047], [0.0142, -0.024], [0.0132, 0.008], [0.0136, 0.036], [0.0128, 0.046], [0.0098, 0.051], [0, 0.052]].map(q => new THREE.Vector2(...q)), 32); grip.scale(1.1, 1, 0.82);
   const u = grip.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 0.15, u.getY(i) * 0.045);
@@ -883,7 +883,7 @@ function player(name) {
     f.handRest = B.R_Hand.quaternion.clone();
     f.mesh = mesh; furry(f, name);
     // First person shows only the playing arm: the triangles that hang from its bones.
-    if (name === 'you') {
+    {
       const body = mesh.find(o => mats.body === o.material), { skinIndex: si, skinWeight: sw } = body.geometry.attributes, bones = body.skeleton.bones;
       const mine = v => { let w = 0; for (let c = 0; c < 4; c++) if (/R_(UpperArm|Forearm|Hand|Finger)/.test(bones[si.array[v * 4 + c]].name)) w += sw.array[v * 4 + c]; return w > 0.5; };
       const ix = body.geometry.index.array, keep = []; for (let t = 0; t < ix.length; t += 3) if (mine(ix[t]) && mine(ix[t + 1]) && mine(ix[t + 2])) keep.push(ix[t], ix[t + 1], ix[t + 2]);
@@ -979,7 +979,8 @@ function joint(a, b, l1, l2, pole) {
   return a.clone().addScaledVector(d, c).addScaledVector(side, Math.sqrt(Math.max(0, l1 * l1 - c * c)));
 }
 const pads = [paddle('#17917b', -1), paddle('#c23a2c', 1)];
-const figs = [player('you'), player('rival')];
+const figs = [player('you'), player('rival')], PAIR = figs.map((f, i) => [f, pads[i].face.material]);
+const cast = side => PAIR.forEach((_, i) => { [figs[i], pads[i].face.material] = PAIR[i ^ side]; }); // online each player has their own character, the same on both screens
 
 function drawPlayer(i, dt, now) {
   const q = i ? G.C : G.P, f = figs[i], dir = i ? 1 : -1, s = -dir, b = G.ball, near = !i && mood.close;
@@ -1219,12 +1220,12 @@ const vary = k => 1 + (Math.random() - 0.5) * k; // no two hits sound quite the 
 function say(text, secs = 1.5) { $('msg').textContent = text; msgT = secs; }
 const foe = () => (net ? net.name : 'Rival');
 function hud() {
-  [0, 1].forEach(i => { $('s' + i).querySelector('b').textContent = G.score[i]; $('s' + i).className = G.server === i ? 'on' : ''; });
+  [0, 1].forEach(i => { $('s' + i).querySelector('b').textContent = G.score[i]; $('s' + i).querySelector('small').textContent = 'Games ' + G.games[i]; $('s' + i).className = G.server === i ? 'on' : ''; });
   $('s1').firstChild.nodeValue = foe();
-  $('info').textContent = `${net ? (net.mode === 'ranked' ? `Ranked against ${net.rating}` : 'Casual match') : LEVELS[G.level].name}. Best rally ${G.best}`;
+  $('info').textContent = `${net ? (net.mode === 'ranked' ? `Ranked against ${net.rating}` : 'Casual match') : LEVELS[G.level].name}. Best of 3, game ${Math.min(3, G.games[0] + G.games[1] + 1)}. ${G.slow ? 'Time limit passed: 13 returns win the point' : `Best rally ${G.best}`}`;
 }
 function menu(title, lead) { running = false; keys.clear(); ONLINE.rally(G.best); MENU.tab('home'); $('carry').hidden = title !== 'Paused'; $('title').textContent = title; $('lead').textContent = lead; $('menu').hidden = false; }
-function start(level) { if (ONLINE.waiting()) return; ONLINE.cancel(); demo = false; hist.length = 0; G = TT.newGame(level); resume(); say(''); hud(); }
+function start(level) { if (ONLINE.waiting()) return; ONLINE.cancel(); demo = false; hist.length = 0; cast(0); G = TT.newGame(level); resume(); say(''); hud(); }
 function resume() {
   $('menu').hidden = true; running = true; document.activeElement.blur(); window.focus();
   try { wake(); } catch { audio = null; }
@@ -1232,7 +1233,7 @@ function resume() {
 // An online match. The other player's side arrives through net.js; everything on this side plays exactly as it does alone.
 ONLINE.begin = m => {
   if (opening) begin();
-  demo = false; hist.length = 0; focusMode(false); G = TT.newGame(1); G.first = m.first; TT.startServe(G); G.events.splice(0, 1);
+  demo = false; hist.length = 0; focusMode(false); cast(m.side); G = TT.newGame(1); G.first = m.first; TT.startServe(G); G.events.splice(0, 1);
   net = { ...m, since: performance.now(), leave: 0, link: LINK.link(TT, G, () => performance.now()) }; resume(); hud(); return net.link;
 };
 ONLINE.ended = why => finish(why === 'left', why === 'left' ? `${foe()} left the match.` : 'You lost touch with the other player.', why === 'left' ? '' : 'Match ended');
@@ -1266,11 +1267,11 @@ function events() {
     if (e.type === 'floor') play(Math.random() < 0.5 ? 'floor1' : 'floor2', 0.4 * force, { rate: vary(0.12), x: e.x, echo: 0.35 });
     if (e.type === 'net' || e.type === 'tape') { play('net', 1.4, { rate: vary(0.2), x: b.x }); if (e.type === 'tape') play('table', 0.2, { rate: 0.7, x: b.x }); }
     if (e.type === 'hit') { play('bat', (e.who ? 0.55 : 0.85) * (e.power ? 1.25 : e.back ? 0.6 : 1), { rate: (e.power ? 0.9 : e.back ? 1.08 : 1) * vary(0.08), x: b.x }); if (!e.who) { jolt = e.power ? 1 : e.back ? 0.2 : 0.45; say(e.timing || '', 0.6); if (SET.focus && !mood.on && (G.rally >= 8 || G.heat >= 0.75)) focusMode(true); } }
-    if (e.type === 'let') say('Let. Serve again.');
+    if (e.type === 'let') { hud(); say(e.late ? '10 minutes up. Serve changes every point now' : 'Let. Serve again.'); }
     if (e.type === 'serve') { focusMode(false); hud(); if (!e.who) say('Your serve: Space to toss, then an arrow', 1e9); else say(`${foe()} to serve`, 1); if (net) net.since = Math.max(net.since, net.over || 0); }
-    if (e.type === 'point') { if (net) net.over = performance.now(); hud(); say(`${e.why}. ${e.who ? foe() + '’s point' : 'Your point'}`, 1.7); if (e.over) { if (!e.who) play('clap', 0.6); } else if (G.rally >= 8) play('clap', Math.min(0.45, 0.12 + G.rally * 0.015), { rate: vary(0.06), secs: 3 }); }
-    if (e.type === 'over' && net) finish(G.score[0] > G.score[1], `${G.score[0]} to ${G.score[1]}. Best rally: ${G.best} shots.`);
-    else if (e.type === 'over') focusMode(false), menu(G.score[0] > G.score[1] ? 'You win' : 'Rival wins', `${G.score[0]} to ${G.score[1]}. Best rally: ${G.best} shots. Pick a match to play again.`);
+    if (e.type === 'point') { if (net) net.over = performance.now(); hud(); say(`${e.why}. ${e.who ? foe() + '’s' : 'Your'} ${e.over ? 'game' : 'point'}`, e.over ? 3 : 1.7); if (e.over) { if (!e.who) play('clap', 0.6); } else if (G.rally >= 8) play('clap', Math.min(0.45, 0.12 + G.rally * 0.015), { rate: vary(0.06), secs: 3 }); }
+    if (e.type === 'over' && net) finish(G.games[0] > G.games[1], `Games ${G.games[0]} to ${G.games[1]}. Best rally: ${G.best} shots.`);
+    else if (e.type === 'over') focusMode(false), menu(G.games[0] > G.games[1] ? 'You win' : 'Rival wins', `Games ${G.games[0]} to ${G.games[1]}. Best rally: ${G.best} shots. Pick a match to play again.`);
   }
 }
 
@@ -1321,10 +1322,10 @@ const crowd = (() => {
   const M = new THREE.Matrix4(), at = new THREE.Matrix4(), A = new THREE.Vector3(), seats = [];
   const SHIRT = ['#2457a8', '#1c1d21', '#d9542b', '#e9e6de', '#2f7d5b', '#8c2438', '#e0b32e', '#5b6f86', '#6a3f8f', '#2a9bb0', '#c94f7c', '#3b3f46'], SKIN = [[1, 1, 1], [0.62, 0.52, 0.46], [1.06, 1.02, 0.98], [0.42, 0.33, 0.29], [0.85, 0.78, 0.7]], HAIR = [[1, 1, 1], [2.6, 1.7, 1], [4.2, 4.2, 4.4], [1.1, 1, 1], [3.8, 2.9, 1.7]];
   function look(i, k, part) { // a plain version of the player's material whose colours can be changed
-    const src = figs[k].mesh.find(o => o.name.startsWith(part)).material, m = new THREE.MeshStandardMaterial({ map: src.map, roughness: 0.75, skinning: true, envMapIntensity: 1, ...(part === 'opacity' ? { alphaTest: 0.4, side: THREE.DoubleSide } : {}) }); m.userData.keep = 0.04;
+    const who = figs[k], src = who.mesh.find(o => o.name.startsWith(part)).material, m = new THREE.MeshStandardMaterial({ map: src.map, roughness: 0.75, skinning: true, envMapIntensity: 1, ...(part === 'opacity' ? { alphaTest: 0.4, side: THREE.DoubleSide } : {}) }); m.userData.keep = 0.04;
     if (part === 'opacity') { m.color.setRGB(...HAIR[(i * 3 + (i >> 2)) % 5]); return m; }
     m.customProgramCacheKey = () => 'crowd' + k; m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uMask: figs[k].mask[part], uShirt: { value: lin(SHIRT[i * 5 % 12]) }, uLegs: { value: new THREE.Vector3().setScalar(i % 3 ? 1 : 0.35) }, uSkin: { value: new THREE.Vector3(...SKIN[(i * 2 + (i >> 1)) % 5]) }, uHair: { value: new THREE.Vector3(...HAIR[(i * 3 + (i >> 2)) % 5]) } });
+      Object.assign(s.uniforms, { uMask: who.mask[part], uShirt: { value: lin(SHIRT[i * 5 % 12]) }, uLegs: { value: new THREE.Vector3().setScalar(i % 3 ? 1 : 0.35) }, uSkin: { value: new THREE.Vector3(...SKIN[(i * 2 + (i >> 1)) % 5]) }, uHair: { value: new THREE.Vector3(...HAIR[(i * 3 + (i >> 2)) % 5]) } });
       s.fragmentShader = s.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D uMask; uniform vec3 uShirt, uLegs, uSkin, uHair;').replace('#include <map_fragment>', `#include <map_fragment>
         { vec4 part = texture2D(uMask, vUv); vec3 c = diffuseColor.rgb; float top = part.b * ${k ? 'smoothstep(.06, .16, c.r - c.g)' : 'smoothstep(.015, .06, c.g - c.r)'}, fold = ${k ? 'c.r / .35' : 'c.g / .20'};
           diffuseColor.rgb = mix(mix(c * mix(vec3(1.), uLegs, part.b), uShirt * clamp(fold, .25, 1.5), top) * mix(vec3(1.), uSkin, part.r), c * uHair, part.g); }`);
@@ -1422,7 +1423,7 @@ function frame(now) {
     const I = { mx: on('KeyD') - on('KeyA'), ax: on('ArrowRight') - on('ArrowLeft'), back: !!on('ArrowDown'), power: !!on('Space') };
     while (acc >= DT) {
       acc -= DT; TT.step(G, demo ? drive() : { ...I, swing: press.swing, toss: press.toss }); if (net) net.link.step(DT); press.swing = press.toss = false;
-      for (const k of ['x', 'z']) { const b = G.ball, most = (rooms[here].roam || rooms[here])[k] - R; if (Math.abs(b[k]) > most && b[k] * b['v' + k] > 0) { b[k] = Math.sign(b[k]) * most; b['v' + k] *= -0.55; if (running) play('floor1', 0.25, { rate: 0.8, x: b.x, echo: 0.35 }); } } // a lost ball bounces off the walls
+      for (const k of ['x', 'z']) { const b = G.ball, most = (rooms[here].roam || rooms[here])[k] - R; if (Math.abs(b[k]) > most && b[k] * b['v' + k] > 0) { b[k] = Math.sign(b[k]) * most; b['v' + k] *= -0.55; if (running) play('floor1', 0.25, { rate: 0.8, x: b.x, echo: 0.35 }); if (G.phase === 'rally') TT.dead(G); } } // a lost ball bounces off the walls
       if (G.phase === 'serve') hist.length = 0;
     }
     if (demo) { G.events.length = 0; if (G.phase === 'over') rally(); } else events();
@@ -1443,7 +1444,7 @@ function frame(now) {
   [G.P, G.C].forEach((q, i) => { if (running && q.power && q.sw >= 0 && (whip[i] < 0 || q.sw < whip[i])) play('swing', i ? 0.25 : 0.5, { rate: vary(0.15), x: q.x }); whip[i] = q.sw;
     const down = !!q.leap && q.leap.dive && q.leap.t > q.leap.dur + 0.08; if (running && down && !fell[i]) { play('floor1', i ? 0.5 : 0.9, { rate: 0.45, x: q.x }); play('net', i ? 0.4 : 0.8, { rate: 0.6, x: q.x }); } fell[i] = down; }); // the arm cutting the air on power shots
   clock += dt * 1000; drawPlayer(0, dt, clock); drawPlayer(1, dt, clock);
-  if (figs[0].ready) { figs[0].mesh.forEach(m => { m.visible = !mood.close; }); figs[0].arm.visible = mood.close; }
+  figs.forEach((f, i) => { if (!f.ready) return; const close = !i && mood.close; f.mesh.forEach(m => { m.visible = !close; }); f.arm.visible = close; });
   // Two easing passes, so the camera starts and stops as gently as the player does.
   const k = 1 - Math.exp(-dt * 17), wide = Math.max(1, 1.15 / cam.aspect), { x: px, z: pz } = G.P;
   const d = smooth(mood.dive);

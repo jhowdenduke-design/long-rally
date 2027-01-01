@@ -177,7 +177,7 @@
 
   function newGame(level) {
     const G = {
-      level, score: [0, 0], first: Math.random() < 0.5 ? 0 : 1, phase: 'serve', timer: 0, rally: 0, best: 0, events: [], heat: 0, habits: [0, 1, 2].map(() => ({ x: 0, sure: 0 })), mine: 0, side: 1,
+      level, score: [0, 0], first: Math.random() < 0.5 ? 0 : 1, phase: 'serve', timer: 0, rally: 0, best: 0, games: [0, 0], time: 0, slow: null, events: [], heat: 0, habits: [0, 1, 2].map(() => ({ x: 0, sure: 0 })), mine: 0, side: 1,
       P: { x: 0.35, z: 1.75, vx: 0, vz: 0, leap: null, plan: null, sw: -1, back: false, hit: false }, C: { x: -0.35, z: -1.75, vx: 0, vz: 0, leap: null, sw: -1, back: false, hit: false, plan: null, wait: 0, home: 0, set: 0 },
       ball: { x: 0, y: 1, z: 1.6, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 },
     };
@@ -186,8 +186,21 @@
   }
 
   function serverOf(G) {
-    const n = G.score[0] + G.score[1];
-    return (G.first + (n >= 20 ? n : Math.floor(n / 2))) % 2;
+    const n = G.score[0] + G.score[1], game = G.games[0] + G.games[1], x = G.slow; // whoever served first receives first in the next game
+    return (x && x.game === game ? x.who + n - x.at : G.first + game + (x || n >= 20 ? n : Math.floor(n / 2))) % 2;
+  }
+
+  // The expedite system (law 2.15): once a game passes 10 minutes with fewer than 18 points scored, serve changes every point
+  // and the receiver wins any rally in which they make 13 returns. It then lasts until the end of the match.
+  const overtime = G => !G.slow && G.time > 600 && G.score[0] + G.score[1] < 18;
+  function expedite(G) { G.slow = { game: G.games[0] + G.games[1], at: G.score[0] + G.score[1], who: G.server }; }
+
+  // After a point: the next serve, the next game, or the end. A match is the best of 3 games.
+  function next(G) {
+    if (!G.over) return startServe(G);
+    G.games[G.score[0] > G.score[1] ? 0 : 1]++; G.over = false;
+    if (Math.max(...G.games) === 2) { G.phase = 'over'; G.events.push({ type: 'over' }); return; }
+    G.score = [0, 0]; G.time = 0; startServe(G);
   }
 
   function startServe(G) {
@@ -206,7 +219,8 @@
     G.over = over;
     if (G.remote) G.remote.tell('point', { who, why });
   }
-  function callLet(G) { G.phase = 'let'; G.timer = 0; G.events.push({ type: 'let' }); if (G.remote) G.remote.tell('let'); }
+  function dead(G) { if (G.landed) point(G, G.hitter, 'Not returned'); else point(G, 1 - G.hitter, G.touched ? 'Into the net' : 'Out'); } // it touched the floor or a wall
+  function callLet(G, late) { G.phase = 'let'; G.timer = 0; G.events.push({ type: 'let', late }); if (G.remote) G.remote.tell('let'); }
 
   function hit(G, who, s) {
     const b = G.ball, dir = who ? 1 : -1, serve = G.phase === 'toss';
@@ -216,7 +230,7 @@
     if (!v) v = solve(b, tx, tz, w, s.T * Math.max(1, (Math.abs(b.z) + 0.98) / 2.7) ** 0.7); // a shot from deeper takes longer to arrive
     // Incoming spin kicks off the rubber: backspin drags the return down, topspin lifts it.
     const kick = serve ? 0 : clamp(b.wx * -dir, -300, 300) * 0.0006;
-    const e = serve ? s.err * 0.3 : s.err;
+    const e = serve ? s.err * 0.3 : s.err; if (serve && overtime(G)) expedite(G);
     b.vx = v[0] + randn() * e; b.vy = v[1] + kick + randn() * e * 0.6; b.vz = v[2] * (1 + randn() * e * 0.12);
     b.wx = w[0]; b.wy = w[1]; b.wz = w[2];
     struck(G, who, s, serve);
@@ -235,7 +249,7 @@
   function step(G, I) {
     const { P, C, ball: b } = G, lv = LEVELS[G.level];
     if (G.phase === 'over') return;
-    G.timer += DT;
+    G.timer += DT; G.time += DT;
     fall(P); if (!G.remote) fall(C);
     if (!leaping(P)) {
       const to = I.mx * (P.leap ? 1.3 : 2.7);
@@ -266,10 +280,10 @@
         // A press at any point in the toss counts: the swing waits for the ball to drop into range.
         if (I.swing) P.want = { ax: I.ax, back: I.back };
         if (P.want && b.vy < 0 && b.y < 1.2 && (P.sw < 0 || P.sw > AGAIN)) Object.assign(P, { sw: 0, back: P.want.back, power: false, hit: false, serve: true });
-        if (P.want && P.serve && !P.hit && P.sw >= 0.06)
+        if (P.want && P.serve && !P.hit && (P.sw >= 0.06 || b.y < 0.88))
           hit(G, 0, { ax: I.ax || P.want.ax, back: P.want.back || I.back, side: I.mx * 90, err: 0.2, T: 0.5 });
-        else if (b.y < 0.85) startServe(G);
-      } else if (G.remote) { if (b.y < 0.6) startServe(G); // their hit arrives by itself, unless they let the toss drop
+        else if (b.y < 0.85) award(G, 1, 'Missed the serve'); // once it is tossed the ball is in play
+      } else if (G.remote) { b.y = Math.max(b.y, R); if (G.timer > 2) startServe(G); // their hit, or their miss, arrives by itself
       } else if (b.vy < 0 && b.y < 0.98) {
         hit(G, 1, { ax: Math.random() * 2 - 1, back: Math.random() < 0.4, err: lv.err, T: lv.T });
       }
@@ -278,26 +292,23 @@
 
     const e = advance(b, theirs(G) && G.phase === 'rally' ? DT * G.remote.pace : DT);
     if (e) G.events.push({ type: e, x: b.x, z: b.z });
+    if (G.phase === 'rally' && overtime(G) && !theirs(G)) { expedite(G); callLet(G, true); }
     if (G.phase === 'rally') {
       const h = G.hitter, o = 1 - h;
       if (e === 'net' || e === 'tape') { G.touched = true; if (h === 0 && C.plan) C.plan = spot(b, -1, depth(G, b), false); if (h) P.plan = spot(b, 1, depth(G, b) - 0.12, false); }
       if (e === 'table') {
         const side = b.z > 0 ? 0 : 1;
         if (G.serving && !G.own) { if (side === h) G.own = true; else point(G, o, 'Serve missed the first bounce'); }
-        else if (side === h) point(G, o, G.touched ? 'Into the net' : 'Short');
+        else if (side === h) { if (G.landed) point(G, h, 'Not returned'); else point(G, o, G.touched ? 'Into the net' : 'Short'); } // a good shot may spin back over the net
         else if (++G.landed === 2) point(G, h, 'Double bounce');
         else if (G.serving && G.touched) { if (!theirs(G)) callLet(G); }
+        else if (G.slow && G.rally === 26) point(G, h, '13 returns'); // only the receiver's 13th is shot 26
         else if (h === 0) C.plan = spot(b, -1, depth(G, b), true);
         else P.plan = spot(b, 1, depth(G, b) - 0.12, true);
-      } else if (e === 'floor' || Math.abs(b.z) > 7 || Math.abs(b.x) > 5) {
-        if (G.landed) point(G, h, 'Not returned'); else point(G, o, G.touched ? 'Into the net' : 'Out');
-      }
+      } else if (e === 'floor' || Math.abs(b.z) > 7 || Math.abs(b.x) > 5) dead(G);
     }
     if (G.phase === 'let' && G.timer > 1.1) return startServe(G);
-    if (G.phase === 'point' && G.timer > 1.7) {
-      if (G.over) { G.phase = 'over'; G.events.push({ type: 'over' }); } else startServe(G);
-      return;
-    }
+    if (G.phase === 'point' && G.timer > (G.over ? 3 : 1.7)) return next(G);
     if (G.phase !== 'rally') return;
 
     if (G.hitter === 1 && G.landed === 1) {
@@ -333,6 +344,6 @@
     } else { if (!leaping(C)) glide(C, 'x', C.home = ready(G), lv.back, 12); if (!floored(C)) glide(C, 'z', -depth(G, b), 2, 10); }
   }
 
-  const api = { L, W, TH, NET, R, DT, REACH, CONTACT, SWING, LEVELS, clamp, advance, solve, solveServe, predict, spot, newGame, step, serverOf, startServe, struck, award, callLet };
+  const api = { L, W, TH, NET, R, DT, REACH, CONTACT, SWING, LEVELS, clamp, advance, solve, solveServe, predict, spot, newGame, step, serverOf, startServe, next, expedite, struck, award, callLet, dead };
   if (typeof module !== 'undefined') module.exports = api; else root.TT = api;
 })(this);
