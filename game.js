@@ -1300,7 +1300,7 @@ function key() { // the first press starts the film and its music, since browser
 function begin() {
   opening = false; if (band.film) band.film.gain.setTargetAtTime(0, audio.currentTime, film >= MUSIC.INTRO ? 1.2 : 0.4);
   document.body.classList.remove('opening', 'title'); document.body.classList.add('arrive'); setTimeout(() => document.body.classList.remove('arrive'), 2600);
-  $('title').textContent = `Welcome, ${ONLINE.me.name}`; $('menu').hidden = false; try { wake(); } catch { audio = null; }
+  MENU.greet(); $('menu').hidden = false; if (!ONLINE.named()) $('nick').focus(); try { wake(); } catch { audio = null; }
 }
 function roll(dt) { // runs the film
   if (film < 0 && !figs.every(f => f.ready) && clock < 9000) return; // stays black until the players have loaded
@@ -1383,7 +1383,7 @@ addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const c = e.code, open = !$('menu').hidden;
   if (opening) { e.preventDefault(); if (!e.repeat) key(); return; }
-  if (e.target.id === 'name') return; // typing a name
+  if (e.target.id === 'name' || (open && !ONLINE.named())) return; // typing a name
   if (open) {
     if (e.repeat) return; // a key still held from the opening must not pick a level
     if (c === 'KeyR') enter((here + 1) % rooms.length);

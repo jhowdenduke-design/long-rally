@@ -84,6 +84,7 @@ const ONLINE = (() => {
     game = null; tell({ busy: false, at: null, ...card() }); api.change(); return text;
   };
   api.leave = () => { if (game && game.room) game.room.presence({ bye: true }).catch(() => {}); return api.finish(false); };
+  api.named = (s = me.name) => !!tidy(s) && !/^player ?\d*$/i.test(tidy(s)); // false until they have chosen a name of their own
   api.rename = s => { me.name = tidy(s) || me.name; if (me.won + me.lost) save(); else keep(); tell(card()); api.change(); };
   api.rally = n => { if (n > me.best) { me.best = n; keep(); api.change(); } };
   setInterval(() => { if (api.seek) look(); }, 500);

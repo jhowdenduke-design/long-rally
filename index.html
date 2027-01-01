@@ -38,6 +38,7 @@ button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 14px;
 #menu button:hover:not(:disabled){filter:brightness(.95)}#menu button:disabled{opacity:.55;cursor:default}
 button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offset:2px}
 #menu button.hot{background:var(--hot);color:var(--ink2);font-weight:700}
+#menu:not(.login)>#login,#menu.login>:not(#login){display:none}#menu.login{grid-template:auto/minmax(0,420px);place-content:center}#login{display:grid;gap:12px}#login label{font-weight:600}#nick{height:50px;width:100%;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:inherit;font:600 20px Barlow,sans-serif}#oops{color:#8a3d1f}#oops:empty{display:none}
 #me{display:flex;flex-direction:column;gap:18px}
 #badge{position:relative;border:2px solid var(--tile);border-radius:16px;padding:30px 12px 14px;text-align:center;display:grid;justify-items:center;gap:4px}
 #tier{position:absolute;top:-15px;background:var(--main);color:#fff;border-radius:14px;padding:1px 18px;font:700 18px/26px "Barlow Condensed",sans-serif}
@@ -76,6 +77,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #e8764f;outline-offse
 <div id="keys"><span><kbd>A</kbd><kbd>D</kbd>move</span><span><kbd>↑</kbd><kbd>←</kbd><kbd>→</kbd>topspin</span><span><kbd>↓</kbd>backspin</span><span><kbd>Space</kbd>toss, or hold for power</span><span><kbd>P</kbd>pause</span><span><kbd>M</kbd>sound</span></div>
 <div id="open"><h2>Long Rally</h2><button id="go">Press any key</button></div>
 <div id="menu" hidden>
+<form id="login" class="panel"><h1>Sign in to play</h1><p>Pick the name other players will see. This browser remembers it, so there is no password.</p><label for="nick">Your name</label><input id="nick" maxlength="16" required autocomplete="nickname" spellcheck="false" aria-describedby="oops"><p id="oops" role="alert"></p><button class="hot">Play</button></form>
 <section id="me" class="panel" aria-label="Your profile">
 <div id="badge"><span id="tier">Club</span><img src="models/me.jpg" alt=""><input id="name" aria-label="Your name" maxlength="16" autocomplete="off" spellcheck="false"><b id="rating">1000</b></div>
 <div><div id="rank"><span>Next rank</span><span id="next"></span></div><div id="track"><div id="bar"></div></div></div>

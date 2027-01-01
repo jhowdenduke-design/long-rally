@@ -3,8 +3,10 @@ const MENU = (() => {
   const $ = id => document.getElementById(id), el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
   const person = (p, side, i) => el('li', p.me ? 'you' : '', ...(i === undefined ? [] : [el('i', '', String(i + 1))]), el('span', '', p.name + (p.me ? ' (you)' : '')), el('em', '', side), el('strong', '', String(p.rating)));
   let was = '';
+  const greet = () => { $('title').textContent = `Welcome, ${ONLINE.me.name}`; };
   function draw() {
     const o = ONLINE, me = o.me, t = LINK.tier(me.rating), key = JSON.stringify([o.status, o.seek, o.ready, o.saved, o.top, o.players, me, o.waiting(), o.hint]); if (key === was) return; was = key; // players' presence changes often, the menu rarely
+    if ($('menu').classList.contains('login') === o.named()) { $('menu').classList.toggle('login', !o.named()); greet(); } // no name yet: the sign-in page covers the menu
     $('tier').textContent = t.name; $('rating').textContent = me.rating; if (document.activeElement !== $('name')) $('name').value = me.name;
     $('next').textContent = t.next ? `${t.next[0] - me.rating} to ${t.next[1]}` : 'Top rank'; $('bar').style.width = t.part * 100 + '%';
     $('won').textContent = me.won; $('lost').textContent = me.lost; $('best').textContent = me.best; $('rate').textContent = me.won + me.lost ? Math.round(100 * me.won / (me.won + me.lost)) + '%' : '–';
@@ -38,7 +40,8 @@ const MENU = (() => {
   const seek = mode => (ONLINE.seek === mode ? ONLINE.cancel() : ONLINE.find(mode));
   for (const mode of ['casual', 'ranked']) $(mode).addEventListener('click', () => seek(mode));
   $('name').addEventListener('change', e => { ONLINE.rename(e.target.value); e.target.value = ONLINE.me.name; }); $('name').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-  const api = { tab, seek, set, quality: () => QUALITY[set.gfx], changed() {} };
+  $('login').addEventListener('submit', e => { e.preventDefault(); const s = $('nick').value, ok = ONLINE.named(s); $('oops').textContent = ok ? '' : 'Choose a name of your own.'; if (ok) ONLINE.rename(s); else $('nick').focus(); });
+  const api = { greet, tab, seek, set, quality: () => QUALITY[set.gfx], changed() {} };
   ONLINE.change = draw; draw(); tab('home');
   return api;
 })();
